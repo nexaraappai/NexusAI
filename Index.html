@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<!-- saved from url=(0020)http://159.89.80.58/ -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus</title>
+<script src="./Index_files/three.min.js.download"></script>
+<link href="./Index_files/css2" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --w: 260px;
+  --bg: #ffffff;
+  --sidebar: #f9f8f6;
+  --border: #ebebea;
+  --text: #18181b;
+  --muted: #9b9b97;
+  --accent: #18181b;
+  --accent2: #6366f1;
+  --soft: #f4f4f2;
+  --radius: 14px;
+  --sans: 'DM Sans', sans-serif;
+  --serif: 'DM Serif Display', serif;
+}
+
+html, body { height: 100%; background: var(--bg); font-family: var(--sans); color: var(--text); overflow: hidden; }
+
+/* ── 3D CANVAS ── */
+#c {
+  position: fixed;
+  top: 0; right: 0;
+  width: calc(100% - var(--w));
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ── LAYOUT ── */
+#shell { display: flex; height: 100vh; position: relative; z-index: 1; }
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: var(--w);
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.sb-top { padding: 20px 16px 14px; }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+  text-decoration: none;
+}
+
+.brand-icon {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  background: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-icon svg { width: 16px; height: 16px; }
+
+.brand-name {
+  font-family: var(--serif);
+  font-size: 20px;
+  color: var(--text);
+  letter-spacing: -0.2px;
+}
+
+.btn-new {
+  width: 100%;
+  padding: 9px 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text);
+  cursor: pointer;
+  display: flex; align-items: center; gap: 7px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.btn-new:hover { border-color: #d4d4d0; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
+.btn-new svg { width: 13px; height: 13px; color: var(--muted); }
+
+/* Model picker */
+.sb-section { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+
+.sec-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+
+.model-select {
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  margin-bottom: 7px;
+  transition: border-color 0.15s;
+}
+.model-select:hover, .model-select:focus { border-color: #c4c4c0; }
+
+.status-row { display: flex; align-items: center; gap: 6px; }
+
+.dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #d4d4d0;
+  flex-shrink: 0;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.dot.on { background: #22c55e; box-shadow: 0 0 5px rgba(34,197,94,0.4); }
+.dot.off { background: #ef4444; box-shadow: 0 0 5px rgba(239,68,68,0.35); }
+
+.status-text { font-size: 11px; color: var(--muted); }
+
+.btn-ref {
+  margin-left: auto;
+  background: none; border: none;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 4px;
+  line-height: 1;
+  transition: color 0.15s;
+}
+.btn-ref:hover { color: var(--text); }
+
+/* History */
+.sb-history {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.hist-item {
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s, color 0.15s;
+  margin-bottom: 1px;
+}
+.hist-item:hover { background: var(--border); color: var(--text); }
+.hist-item.active { background: #ebebea; color: var(--text); font-weight: 500; }
+
+.sb-bottom {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.offline-tip {
+  display: none;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 12px;
+  color: #9a3412;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.offline-tip.show { display: block; }
+.offline-tip:hover { background: #fff1e0; }
+
+/* ── MAIN ── */
+#main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+}
+
+/* ── MESSAGES ── */
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  position: relative;
+  z-index: 2;
+}
+
+/* Welcome */
+.welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px 60px;
+  animation: fadeUp 0.5s ease both;
+}
+
+.welcome h1 {
+  font-family: var(--serif);
+  font-size: 42px;
+  font-weight: 400;
+  color: var(--text);
+  margin-bottom: 6px;
+  letter-spacing: -0.5px;
+}
+
+.welcome p {
+  font-size: 16px;
+  color: var(--muted);
+  margin-bottom: 32px;
+  font-weight: 300;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  max-width: 560px;
+  width: 100%;
+}
+
+.card {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+  font-family: var(--sans);
+}
+.card:hover {
+  border-color: #d4d4ce;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+  transform: translateY(-2px);
+}
+.card b { display: block; font-weight: 500; margin-bottom: 3px; font-size: 13.5px; }
+.card span { color: var(--muted); font-size: 12px; }
+
+/* Message rows */
+.msg-row {
+  padding: 6px 0;
+  animation: msgIn 0.2s ease both;
+}
+
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.msg-row.user { background: transparent; }
+.msg-row.assistant { background: rgba(249,248,246,0.7); backdrop-filter: blur(10px); border-top: 1px solid rgba(235,235,234,0.6); border-bottom: 1px solid rgba(235,235,234,0.6); }
+
+.msg-inner {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 14px 28px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.av {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 1px;
+  letter-spacing: 0.3px;
+}
+.av.user { background: var(--accent); color: #fff; }
+.av.ai {
+  background: #fff;
+  border: 1px solid var(--border);
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--accent2);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+
+.msg-body { flex: 1; min-width: 0; }
+.msg-who { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+.msg-txt { font-size: 15px; line-height: 1.75; color: var(--text); word-break: break-word; }
+.msg-txt p { margin-bottom: 10px; }
+.msg-txt p:last-child { margin-bottom: 0; }
+.msg-txt strong { font-weight: 500; }
+
+.msg-txt code {
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.msg-txt pre {
+  background: #18181b;
+  color: #d4d4d8;
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin: 10px 0;
+  overflow-x: auto;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.msg-txt pre code { background: none; border: none; padding: 0; color: inherit; }
+
+/* Typing */
+.typing { display: flex; gap: 3px; align-items: center; padding: 4px 0; }
+.typing span {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.35;
+  animation: tp 1.3s ease infinite;
+}
+.typing span:nth-child(2) { animation-delay: 0.18s; }
+.typing span:nth-child(3) { animation-delay: 0.36s; }
+@keyframes tp {
+  0%,100% { opacity: 0.25; transform: scale(0.9); }
+  50% { opacity: 0.8; transform: scale(1.15); }
+}
+
+/* ── INPUT BAR ── */
+#bar {
+  padding: 14px 24px 18px;
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.input-shell {
+  max-width: 740px;
+  margin: 0 auto;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  overflow: hidden;
+}
+.input-shell:focus-within {
+  border-color: #c4c4c0;
+  box-shadow: 0 6px 30px rgba(0,0,0,0.1);
+}
+
+.input-row {
+  display: flex;
+  align-items: flex-end;
+  padding: 13px 14px;
+  gap: 10px;
+}
+
+textarea {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--sans);
+  font-size: 15px;
+  color: var(--text);
+  resize: none;
+  min-height: 26px;
+  max-height: 200px;
+  line-height: 1.55;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+textarea::placeholder { color: #c4c4be; }
+
+.btn-send {
+  width: 36px; height: 36px;
+  border-radius: 9px;
+  background: var(--accent);
+  border: none;
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.15s, transform 0.1s, background 0.15s;
+}
+.btn-send:hover:not(:disabled) { opacity: 0.82; transform: scale(1.05); }
+.btn-send:disabled { opacity: 0.22; cursor: not-allowed; }
+.btn-send svg { width: 15px; height: 15px; }
+
+.hint { font-size: 11px; color: #c4c4be; text-align: center; margin-top: 8px; }
+
+/* ── SETUP MODAL ── */
+.overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.25);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.overlay.show { display: flex; }
+
+.modal {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 30px 32px;
+  width: 440px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.13);
+  animation: fadeUp 0.25s ease both;
+}
+
+.modal h2 { font-family: var(--serif); font-size: 22px; font-weight: 400; margin-bottom: 5px; }
+.modal > p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 22px; }
+
+.steps { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+
+.step { display: flex; gap: 12px; }
+.step-n {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.step-b { flex: 1; }
+.step-t { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.coderow {
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 11px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-family: 'Courier New', monospace;
+  font-size: 12.5px;
+  color: #444;
+  gap: 10px;
+}
+.coderow button {
+  background: none; border: none;
+  font-size: 11px; color: var(--muted);
+  cursor: pointer; padding: 2px 6px;
+  border-radius: 4px; transition: color 0.15s; flex-shrink: 0;
+}
+.coderow button:hover { color: var(--text); }
+.step-note { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+.modal-close {
+  width: 100%; padding: 11px;
+  background: var(--accent); color: #fff;
+  border: none; border-radius: 9px;
+  font-family: var(--sans); font-size: 14px; font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.modal-close:hover { opacity: 0.85; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<!-- 3D canvas sits behind everything -->
+<canvas id="c" width="1595" height="1032" style="width: 1276px; height: 826px;"></canvas>
+
+<div id="shell">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sb-top">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 16 16" fill="none">
+            <path d="M8 2L13.5 5.5v5L8 14 2.5 10.5v-5L8 2z" stroke="#fff" stroke-width="1.2" fill="rgba(255,255,255,0.18)"></path>
+            <circle cx="8" cy="8" r="1.8" fill="#fff"></circle>
+          </svg>
+        </div>
+        <span class="brand-name">Nexus</span>
+      </div>
+      <button class="btn-new" onclick="newChat()">
+        <svg viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M6.5 1.5v10M1.5 6.5h10"></path>
+        </svg>
+        New conversation
+      </button>
+    </div>
+
+    <div class="sb-section">
+      <div class="sec-label">Model</div>
+      <select class="model-select" id="modelSel"><option value="tinyllama:latest">tinyllama:latest</option><option value="llama3.2:latest">llama3.2:latest</option></select>
+      <div class="status-row">
+        <div class="dot on" id="dot"></div>
+        <span class="status-text" id="stxt">2 models ready</span>
+        <button class="btn-ref" onclick="loadModels()" title="Refresh models">↺</button>
+      </div>
+    </div>
+
+    <div class="sb-history" id="hist"></div>
+
+    <div class="sb-bottom">
+      <div class="offline-tip" id="offTip" onclick="showSetup()">
+        ⚡ Not connected — click here for setup guide
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main id="main">
+    <div id="messages">
+      <div class="welcome" id="welcome">
+        <h1>What can I help with?</h1>
+        <p>Your personal AI, always available.</p>
+        <div class="cards">
+          <button class="card" onclick="go(&#39;Explain quantum entanglement like I\&#39;m 15&#39;)">
+            <b>Explain a concept</b>
+            <span>Break down anything clearly</span>
+          </button>
+          <button class="card" onclick="go(&#39;Write me a short, atmospheric poem about 3am in a city&#39;)">
+            <b>Write creatively</b>
+            <span>Stories, poems, scripts</span>
+          </button>
+          <button class="card" onclick="go(&#39;Help me debug this code: &#39;)">
+            <b>Debug my code</b>
+            <span>Any language, any error</span>
+          </button>
+          <button class="card" onclick="go(&#39;Give me 5 unique business ideas I could start this weekend with no money&#39;)">
+            <b>Brainstorm ideas</b>
+            <span>Projects, names, strategies</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bar">
+      <div class="input-shell">
+        <div class="input-row">
+          <textarea id="inp" placeholder="Message Nexus…" rows="1"></textarea>
+          <button class="btn-send" id="sendBtn" onclick="send()">
+            <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7.5 12V3M3.5 7L7.5 3l4 4"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="hint">Nexus may occasionally make mistakes. Double-check important information.</div>
+    </div>
+  </main>
+</div>
+
+<!-- SETUP MODAL -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="modal">
+    <h2>Setup guide</h2>
+    <p>Nexus runs AI entirely on your own server — no subscriptions, no data sharing. Follow these steps once and you're live.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-n">1</div>
+        <div class="step-b">
+          <div class="step-t">Install the AI runtime on your server</div>
+          <div class="coderow"><code>curl -fsSL https://ollama.com/install.sh | sh</code><button onclick="cp(&#39;curl -fsSL https://ollama.com/install.sh | sh&#39;)">Copy</button></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-n">2</div>
+        <div class="step-b">
+          <div class="step-t">Configure it to accept connections</div>
+          <div class="coderow"><code>nano /etc/systemd/system/ollama.service</code><button onclick="cp(&#39;nano /etc/systemd/system/ollama.service&#39;)">Copy</button></div>
+          <div class="step-note">Add under [Service]: <code>Environment="OLLAMA_HOST=0.0.0.0"</code> and <code>Environment="OLLAMA_ORIGINS=*"</code></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-n">3</div>
+        <div class="step-b">
+          <div class="step-t">Restart and pull a model</div>
+          <div class="coderow"><code>systemctl restart ollama &amp;&amp; ollama pull llama3.2</code><button onclick="cp(&#39;systemctl restart ollama &amp;&amp; ollama pull llama3.2&#39;)">Copy</button></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-n">4</div>
+        <div class="step-b">
+          <div class="step-t">Update the server address in this file</div>
+          <div class="coderow"><span>Change NEXUS_SERVER at the top of this HTML file</span></div>
+          <div class="step-note">Replace <code>159.89.80.58</code> with your actual VPS IP address</div>
+        </div>
+      </div>
+    </div>
+    <button class="modal-close" onclick="hideSetup()">Got it</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════
+   CONFIG — change this to your VPS IP
+══════════════════════════════════════ */
+const NEXUS_SERVER = 'http://159.89.80.58/ollama';
+
+/* ══════════════════════════════════════
+   THREE.JS — floating orb background
+══════════════════════════════════════ */
+(function() {
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setClearColor(0xffffff, 0);
+
+  const W = () => window.innerWidth - 260;
+  const H = () => window.innerHeight;
+  renderer.setSize(W(), H());
+
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(55, W() / H(), 0.1, 200);
+  cam.position.z = 60;
+
+  /* Particles */
+  const count = 180;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  const vel = [];
+
+  for (let i = 0; i < count; i++) {
+    pos[i*3]   = (Math.random()-0.5)*110;
+    pos[i*3+1] = (Math.random()-0.5)*80;
+    pos[i*3+2] = (Math.random()-0.5)*50;
+    vel.push({
+      x: (Math.random()-.5)*.018,
+      y: (Math.random()-.5)*.018,
+      z: (Math.random()-.5)*.008
+    });
+  }
+
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xc4c4c0,
+    size: 0.55,
+    transparent: true,
+    opacity: 0.7
+  });
+  const particles = new THREE.Points(geo, mat);
+  scene.add(particles);
+
+  /* Lines between close nodes */
+  let lines;
+  function buildLines() {
+    if (lines) scene.remove(lines);
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      for (let j = i+1; j < count; j++) {
+        const dx = pos[i*3]-pos[j*3], dy = pos[i*3+1]-pos[j*3+1], dz = pos[i*3+2]-pos[j*3+2];
+        const d = Math.sqrt(dx*dx+dy*dy+dz*dz);
+        if (d < 16) {
+          pts.push(pos[i*3],pos[i*3+1],pos[i*3+2]);
+          pts.push(pos[j*3],pos[j*3+1],pos[j*3+2]);
+        }
+      }
+    }
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
+    lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({
+      color: 0xdededd, transparent: true, opacity: 0.35
+    }));
+    scene.add(lines);
+  }
+
+  /* Floating soft sphere */
+  const sphereGeo = new THREE.SphereGeometry(7, 32, 32);
+  const sphereMat = new THREE.MeshBasicMaterial({
+    color: 0x6366f1,
+    transparent: true,
+    opacity: 0.04,
+    wireframe: true
+  });
+  const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+  sphere.position.set(15, 5, -10);
+  scene.add(sphere);
+
+  const sphere2 = new THREE.Mesh(
+    new THREE.SphereGeometry(4.5, 24, 24),
+    new THREE.MeshBasicMaterial({ color: 0x18181b, transparent: true, opacity: 0.03, wireframe: true })
+  );
+  sphere2.position.set(-20, -10, -5);
+  scene.add(sphere2);
+
+  let frame = 0;
+  let mx = 0, my = 0;
+  window.addEventListener('mousemove', e => {
+    mx = (e.clientX / window.innerWidth - 0.5) * 0.3;
+    my = -(e.clientY / window.innerHeight - 0.5) * 0.2;
+  });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    frame++;
+
+    for (let i = 0; i < count; i++) {
+      pos[i*3]   += vel[i].x;
+      pos[i*3+1] += vel[i].y;
+      pos[i*3+2] += vel[i].z;
+      if (Math.abs(pos[i*3])   > 55) vel[i].x *= -1;
+      if (Math.abs(pos[i*3+1]) > 40) vel[i].y *= -1;
+      if (Math.abs(pos[i*3+2]) > 25) vel[i].z *= -1;
+    }
+    geo.attributes.position.needsUpdate = true;
+    if (frame % 4 === 0) buildLines();
+
+    scene.rotation.y += (mx - scene.rotation.y) * 0.012;
+    scene.rotation.x += (my - scene.rotation.x) * 0.012;
+
+    sphere.rotation.y  += 0.004;
+    sphere.rotation.x  += 0.002;
+    sphere2.rotation.y -= 0.003;
+
+    renderer.render(scene, cam);
+  }
+  buildLines();
+  animate();
+
+  window.addEventListener('resize', () => {
+    renderer.setSize(W(), H());
+    cam.aspect = W() / H();
+    cam.updateProjectionMatrix();
+  });
+})();
+
+/* ══════════════════════════════════════
+   CHAT LOGIC
+══════════════════════════════════════ */
+let model = '';
+let msgs = [];
+let busy = false;
+let chatHistory = [];
+
+async function loadModels() {
+  const dot = document.getElementById('dot');
+  const stxt = document.getElementById('stxt');
+  const sel = document.getElementById('modelSel');
+  const tip = document.getElementById('offTip');
+
+  stxt.textContent = 'Connecting…';
+  dot.className = 'dot';
+
+  try {
+    const r = await fetch(`${NEXUS_SERVER}/api/tags`, { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    const models = data.models || [];
+
+    dot.className = 'dot on';
+    stxt.textContent = `${models.length} model${models.length !== 1 ? 's' : ''} ready`;
+    tip.classList.remove('show');
+
+    if (models.length) {
+      sel.innerHTML = models.map(m => `<option value="${m.name}">${m.name}</option>`).join('');
+      model = models[0].name;
+    } else {
+      sel.innerHTML = '<option value="">No models — run: ollama pull llama3.2</option>';
+    }
+  } catch {
+    dot.className = 'dot off';
+    stxt.textContent = 'Not connected';
+    sel.innerHTML = '<option value="">Connection failed</option>';
+    tip.classList.add('show');
+  }
+}
+
+document.getElementById('modelSel').addEventListener('change', function() { model = this.value; });
+
+function newChat() {
+  if (msgs.length) {
+    chatHistory.unshift({ id: Date.now(), preview: msgs[0]?.content?.slice(0,44) || 'Chat', msgs: [...msgs] });
+    renderHist();
+  }
+  msgs = [];
+  busy = false;
+  document.getElementById('sendBtn').disabled = false;
+  const m = document.getElementById('messages');
+  m.innerHTML = `
+    <div class="welcome" id="welcome">
+      <h1>What can I help with?</h1>
+      <p>Your personal AI, always available.</p>
+      <div class="cards">
+        <button class="card" onclick="go('Explain quantum entanglement like I\\'m 15')"><b>Explain a concept</b><span>Break down anything clearly</span></button>
+        <button class="card" onclick="go('Write me a short, atmospheric poem about 3am in a city')"><b>Write creatively</b><span>Stories, poems, scripts</span></button>
+        <button class="card" onclick="go('Help me debug this code: ')"><b>Debug my code</b><span>Any language, any error</span></button>
+        <button class="card" onclick="go('Give me 5 unique business ideas I could start this weekend with no money')"><b>Brainstorm ideas</b><span>Projects, names, strategies</span></button>
+      </div>
+    </div>`;
+}
+
+function renderHist() {
+  const h = document.getElementById('hist');
+  h.innerHTML = chatHistory.slice(0,25).map(c =>
+    `<div class="hist-item" onclick="loadChat(${c.id})">${esc(c.preview)}</div>`
+  ).join('');
+}
+
+function loadChat(id) {
+  const c = chatHistory.find(x => x.id === id);
+  if (!c) return;
+  msgs = [...c.msgs];
+  const m = document.getElementById('messages');
+  m.innerHTML = '';
+  msgs.forEach(x => addBubble(x.role, x.content));
+}
+
+function addBubble(role, content) {
+  const w = document.getElementById('welcome');
+  if (w) w.remove();
+  const m = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+  const who = role === 'user' ? 'You' : 'Nexus';
+  const avTxt = role === 'user' ? 'You' : 'N';
+  const avCls = role === 'user' ? 'user' : 'ai';
+  row.innerHTML = `
+    <div class="msg-inner">
+      <div class="av ${avCls}">${avTxt}</div>
+      <div class="msg-body">
+        <div class="msg-who">${who}</div>
+        <div class="msg-txt">${fmt(content)}</div>
+      </div>
+    </div>`;
+  m.appendChild(row);
+  m.scrollTop = m.scrollHeight;
+  return row.querySelector('.msg-txt');
+}
+
+function addTyping() {
+  const w = document.getElementById('welcome');
+  if (w) w.remove();
+  const m = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.id = 'typing';
+  row.className = 'msg-row assistant';
+  row.innerHTML = `
+    <div class="msg-inner">
+      <div class="av ai">N</div>
+      <div class="msg-body">
+        <div class="msg-who">Nexus</div>
+        <div class="msg-txt"><div class="typing"><span></span><span></span><span></span></div></div>
+      </div>
+    </div>`;
+  m.appendChild(row);
+  m.scrollTop = m.scrollHeight;
+  return row;
+}
+
+async function send() {
+  if (busy) return;
+  const inp = document.getElementById('inp');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  if (!model) { showSetup(); return; }
+
+  busy = true;
+  document.getElementById('sendBtn').disabled = true;
+  inp.value = ''; inp.style.height = 'auto';
+
+  msgs.push({ role: 'user', content: txt });
+  addBubble('user', txt);
+  const typing = addTyping();
+
+  try {
+    const res = await fetch(`${NEXUS_SERVER}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: 'You are Nexus, a helpful, friendly and conversational AI assistant. Keep responses concise and natural. Never say you are an AI language model. Be warm, direct and helpful like a knowledgeable friend.' },
+        ...msgs
+      ],
+      stream: true
+    })
+    });
+    if (!res.ok) throw new Error(`Error ${res.status}`);
+
+    typing.remove();
+    let full = '';
+    const bubble = addBubble('assistant', '');
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      dec.decode(value, { stream: true }).split('\n').filter(Boolean).forEach(line => {
+        try {
+          const j = JSON.parse(line);
+          if (j.message?.content) {
+            full += j.message.content;
+            bubble.innerHTML = fmt(full);
+            document.getElementById('messages').scrollTop = 99999;
+          }
+        } catch {}
+      });
+    }
+    msgs.push({ role: 'assistant', content: full });
+  } catch (e) {
+    typing.remove();
+    addBubble('assistant', `Couldn't reach the AI server. Is it running?\n\n${e.message}`);
+  }
+
+  busy = false;
+  document.getElementById('sendBtn').disabled = false;
+  inp.focus();
+}
+
+function go(t) {
+  document.getElementById('inp').value = t;
+  autosize(document.getElementById('inp'));
+  send();
+}
+
+/* ── HELPERS ── */
+function fmt(t) {
+  t = t.replace(/```(\w*)\n?([\s\S]*?)```/g, (_,l,c) => `<pre><code>${esc(c.trim())}</code></pre>`);
+  t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  return t.split(/\n{2,}/).map(p => p.includes('<pre>') ? p : `<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function cp(t) { navigator.clipboard.writeText(t).catch(()=>{}); }
+function showSetup() { document.getElementById('overlay').classList.add('show'); }
+function hideSetup() { document.getElementById('overlay').classList.remove('show'); }
+function overlayClick(e) { if (e.target === document.getElementById('overlay')) hideSetup(); }
+
+/* ── TEXTAREA ── */
+const inp = document.getElementById('inp');
+function autosize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight,200)+'px'; }
+inp.addEventListener('input', () => autosize(inp));
+inp.addEventListener('keydown', e => { if (e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send(); }});
+
+/* ── INIT ── */
+loadModels();
+</script>
+
+
+</body></html>
